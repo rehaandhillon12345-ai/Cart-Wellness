@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product | Cart Wellness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a href="index.html" class="logo">Cart Wellness</a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="index.html#shop">Shop</a>
+      <a href="index.html#about">About</a>
+      <a href="index.html#contact">Contact</a>
+    </nav>
+    <div class="header-right">
+      <a class="cart-btn" href="cart.html" aria-label="Cart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span class="cart-badge">0</span>
+      </a>
+      <button class="menu-btn" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="24" height="24"><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="productRoot"></main>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">Cart Wellness</div>
+    <div class="footer-links">
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Contact</a>
+    </div>
+    <div class="footer-year">© 2026</div>
+  </div>
+</footer>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="app.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  const productId = Number(params.get('id')) || 1;
+  const product = PRODUCTS.find(p => p.id === productId) || PRODUCTS[0];
+  const group = PRODUCTS.filter(p => p.groupId === product.groupId);
+
+  let selectedImage = 0;
+  let qty = 1;
+
+  const root = document.getElementById('productRoot');
+
+  function render(){
+    root.innerHTML = `
+      <div class="product-detail" style="padding-top:48px;">
+        <div class="product-detail-grid">
+
+          <div>
+            <div class="gallery-main" id="galleryMain">
+              ${mediaMarkup(product.images[selectedImage] || product.image, product.name)}
+            </div>
+            <div class="gallery-thumbs">
+              ${product.images.map((img, i) => `
+                <div class="gallery-thumb ${i === selectedImage ? 'active' : ''}" data-idx="${i}">
+                  ${mediaMarkup(img, 'Thumbnail ' + (i+1))}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <h1 class="pd-title">${product.name}</h1>
+            <p class="pd-subhead">${product.subheading}</p>
+
+            <div class="pd-flavor-row">
+              <div>
+                <div class="pd-flavor-name">${product.flavor}</div>
+                <span class="pd-servings">${product.servings} Servings</span>
+              </div>
+              <div class="pd-price">₹${product.price}</div>
+            </div>
+
+            ${group.length > 1 ? `
+            <div class="pd-block">
+              <span class="pd-label">Select Flavor</span>
+              <div class="flavor-options">
+                ${group.map(g => `
+                  <a href="product.html?id=${g.id}" class="flavor-btn ${g.id === product.id ? 'selected' : ''}">${g.flavor}</a>
+                `).join('')}
+              </div>
+            </div>` : ''}
+
+            <div class="pd-block">
+              <span class="pd-label">Quantity</span>
+              <div class="qty-stepper">
+                <button id="qtyMinus" aria-label="Decrease quantity">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14"/></svg>
+                </button>
+                <span id="qtyValue">${qty}</span>
+                <button id="qtyPlus" aria-label="Increase quantity">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="pd-actions">
+              <button class="btn-outline" id="addToCartBtn">Add to Cart</button>
+              <button class="btn-block" id="buyNowBtn">Buy Now (Cash on Delivery)</button>
+            </div>
+
+            <div class="pd-desc">
+              <p>${product.description}</p>
+              <ul>
+                ${product.benefits.map(b => `<li>• ${b}</li>`).join('')}
+              </ul>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <section class="pd-formulated">
+        <div class="pd-formulated-inner">
+          <div class="pd-formulated-head">
+            <h2>Formulated For Biology</h2>
+            <div class="rule"></div>
+          </div>
+          <div class="pd-about-image">${product.aboutImage ? `<img src="${product.aboutImage}" alt="${product.name} lifestyle" style="width:100%;height:100%;object-fit:cover;">` : `<span>Add lifestyle / infographic image</span>`}</div>
+        </div>
+      </section>
+    `;
+
+    document.querySelectorAll('.gallery-thumb').forEach(t => {
+      t.addEventListener('click', () => { selectedImage = Number(t.dataset.idx); render(); });
+    });
+    document.getElementById('qtyMinus').addEventListener('click', () => { qty = Math.max(1, qty - 1); document.getElementById('qtyValue').textContent = qty; });
+    document.getElementById('qtyPlus').addEventListener('click', () => { qty = Math.min(10, qty + 1); document.getElementById('qtyValue').textContent = qty; });
+    document.getElementById('addToCartBtn').addEventListener('click', () => {
+      addToCart(product, qty);
+      showToast(`Added to cart — ${product.flavor} · Qty ${qty}`);
+    });
+    document.getElementById('buyNowBtn').addEventListener('click', () => {
+      addToCart(product, qty);
+      location.href = 'checkout.html';
+    });
+  }
+
+  render();
+  document.title = product.name + ' | Cart Wellness';
+</script>
+
+</body>
+</html>
